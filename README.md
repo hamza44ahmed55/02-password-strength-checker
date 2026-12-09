@@ -114,7 +114,8 @@ pwcheck/cli.py         arguments, stdin, --audit, and the exit code
 
 `docs/index.html` runs the same rules in the page, offline, and scores identically to the command line. Nothing is sent anywhere and nothing is stored: open it, type, read. The page shows the score and the label on one line, the bar, the time to guess, the list of what to change (hidden when there is nothing to change), an optional name or email field that does the same job as `--personal`, show/hide, and an Arabic/English switch with the Arabic layout right-to-left.
 
-It is published from this repository's `docs` folder on GitHub Pages.
+It is published at
+https://hamza44ahmed55.github.io/02-password-strength-checker/
 
 The common list is generated into `docs/common-passwords.js` from `data/common_passwords.txt` by `python scripts/build_common_js.py`, so the page and the tests can never grade against different lists.
 
