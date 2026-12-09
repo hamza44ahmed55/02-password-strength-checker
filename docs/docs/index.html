@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="فاحص قوة كلمة المرور: يعطي درجة من 4، ويقول أي قاعدة فشلت وما يجب تغييره، وكم يستغرق تخمينها.">
+<title>فاحص قوة كلمة المرور</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1220; --card:#171b2e; --line:#262c48; --ink:#e8ecf6; --muted:#a9b3cd; --faint:#7f8aa6; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 16px; padding: 20px;
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+  }
+  .card { width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 1.2rem; margin: 0; line-height: 1.35; }
+  .lang { background: #232a45; color: #cfd7ee; border: 1px solid #333c60; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; flex: none; }
+  .lede { color: var(--muted); font-size: .93rem; line-height: 1.6; margin: 10px 0 18px; }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: .82rem; color: var(--faint); margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; }
+  input {
+    flex: 1; min-width: 0; width: 100%; background: #0e1120; color: #f2f5ff; border: 1px solid #333c60;
+    border-radius: 10px; padding: 12px 14px; font: inherit; font-size: 1rem; letter-spacing: .03em;
+  }
+  input:focus { outline: 2px solid #5b7cfa; outline-offset: 1px; }
+  .reveal { background: #232a45; color: #cfd7ee; border: 1px solid #333c60; border-radius: 10px; padding: 0 14px; font: inherit; cursor: pointer; }
+
+  .verdict { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .verdict .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  #scoreNum { font-size: 2rem; font-weight: 700; line-height: 1; }
+  #scoreLabel { font-size: 1rem; color: var(--muted); }
+  .bar { height: 8px; background: #0e1120; border-radius: 999px; overflow: hidden; border: 1px solid var(--line); margin: 12px 0 10px; }
+  #bar { height: 100%; width: 0; border-radius: 999px; transition: width .18s ease, background-color .18s ease; background: #6b7280; }
+  #bar.s0 { width: 8%; background: #ef4444; }
+  #bar.s1 { width: 30%; background: #f97316; }
+  #bar.s2 { width: 55%; background: #eab308; }
+  #bar.s3 { width: 80%; background: #22c55e; }
+  #bar.s4 { width: 100%; background: #16a34a; }
+  #crack { color: var(--muted); font-size: .9rem; margin: 0; min-height: 1.2em; }
+
+  h2 { font-size: .85rem; text-transform: none; letter-spacing: 0; color: var(--faint); margin: 18px 0 8px; font-weight: 600; }
+  .problems { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .problems li { background: #0e1120; border-inline-start: 3px solid #ef4444; border-radius: 8px; padding: 10px 12px; font-size: .92rem; line-height: 1.55; }
+  .problems li.warning { border-inline-start-color: #eab308; }
+  .note { color: var(--faint); font-size: .8rem; line-height: 1.6; margin: 18px 0 0; }
+  footer { color: #6b7693; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main class="card">
+  <header>
+    <h1 data-i18n="title">فاحص قوة كلمة المرور</h1>
+    <button class="lang" id="langBtn" type="button">EN</button>
+  </header>
+  <p class="lede" data-i18n="lede">اكتب كلمة المرور لتعرف أي قاعدة تفشل، وما يجب تغييره بالضبط، وكم يستغرق تخمينها.</p>
+
+  <div class="field">
+    <label for="pw" data-i18n="pwLabel">كلمة المرور</label>
+    <div class="row">
+      <input id="pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="reveal" id="revealBtn" type="button" data-i18n="show">أظهر</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="me" data-i18n="meLabel">اسمك أو بريدك (اختياري)</label>
+    <input id="me" type="text" autocomplete="off" spellcheck="false" placeholder="hamza, hamza@example.com">
+  </div>
+
+  <div class="verdict">
+    <div class="top">
+      <span id="scoreNum">0</span>
+      <span id="scoreLabel" data-i18n="waiting">اكتب كلمة المرور للبدء</span>
+    </div>
+    <div class="bar"><div id="bar"></div></div>
+    <p id="crack"></p>
+  </div>
+
+  <h2 id="whatTitle" data-i18n="what" hidden>ما يجب تغييره</h2>
+  <ul class="problems" id="list"></ul>
+
+  <p class="note" data-i18n="note">لا تُرسل كلمة المرور إلى أي مكان ولا تُحفظ: كل الحساب يحدث داخل هذه الصفحة.</p>
+</main>
+<footer dir="rtl">المشروع 2 من 100</footer>
+<script src="common-passwords.js"></script>
+<script src="strength.js"></script>
+<script>
+(function () {
+  var lang = 'ar';
+  var text = {
+    ar: {
+      title: 'فاحص قوة كلمة المرور',
+      lede: 'اكتب كلمة المرور لتعرف أي قاعدة تفشل، وما يجب تغييره بالضبط، وكم يستغرق تخمينها.',
+      pwLabel: 'كلمة المرور', meLabel: 'اسمك أو بريدك (اختياري)',
+      show: 'أظهر', hide: 'أخفِ',
+      note: 'لا تُرسل كلمة المرور إلى أي مكان ولا تُحفظ: كل الحساب يحدث داخل هذه الصفحة.',
+      waiting: 'اكتب كلمة المرور للبدء', what: 'ما يجب تغييره', stronger: 'ما يجعله أقوى',
+      crack: 'الوقت اللازم للتخمين: ', of4: 'من 4',
+      toggle: 'EN', tooLong: 'أطول من 128 حرفاً.', failed: 'تعذر حساب النتيجة لهذه الكلمة.'
+    },
+    en: {
+      title: 'Password strength checker',
+      lede: 'Type a password to see which rule it fails, what to change, and how long it would take to guess.',
+      pwLabel: 'Password', meLabel: 'Your name or email (optional)',
+      show: 'Show', hide: 'Hide',
+      note: 'The password is never sent anywhere and never stored: all of the work happens inside this page.',
+      waiting: 'Type a password to start', what: 'What to change', stronger: 'What would make it stronger',
+      crack: 'Time to guess: ', of4: 'of 4',
+      toggle: 'ع', tooLong: 'Longer than 128 characters.', failed: 'This password could not be graded.'
+    }
+  };
+
+  var input = document.getElementById('pw');
+  var me = document.getElementById('me');
+  var bar = document.getElementById('bar');
+  var scoreNum = document.getElementById('scoreNum');
+  var scoreLabel = document.getElementById('scoreLabel');
+  var crack = document.getElementById('crack');
+  var list = document.getElementById('list');
+  var whatTitle = document.getElementById('whatTitle');
+  var langBtn = document.getElementById('langBtn');
+  var revealBtn = document.getElementById('revealBtn');
+  var revealed = false;
+
+  function personalWords() {
+    return me.value.split(/[,\s@._\-]+/).filter(function (word) { return word.length >= 3; });
+  }
+
+  function applyLanguage() {
+    var t = text[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute('data-i18n');
+      if (t[key]) nodes[i].textContent = t[key];
+    }
+    langBtn.textContent = t.toggle;
+    revealBtn.textContent = revealed ? t.hide : t.show;
+    render();
+  }
+
+  function render() {
+    var t = text[lang];
+    var value = input.value;
+    bar.className = '';
+    list.innerHTML = '';
+    whatTitle.hidden = true;
+    if (!value) {
+      scoreNum.textContent = '0';
+      scoreLabel.textContent = t.waiting;
+      crack.textContent = '';
+      return;
+    }
+    if (Array.from(value).length > 128) {
+      scoreNum.textContent = '-';
+      scoreLabel.textContent = t.tooLong;
+      crack.textContent = '';
+      return;
+    }
+    var report;
+    try {
+      report = PasswordStrength.grade(value, lang, COMMON_PASSWORDS, personalWords());
+    } catch (error) {
+      // Say what actually happened: an unexpected failure is not a length problem.
+      scoreNum.textContent = '-';
+      scoreLabel.textContent = t.failed;
+      crack.textContent = '';
+      return;
+    }
+    scoreNum.textContent = report.score + ' ' + t.of4;
+    scoreLabel.textContent = '(' + report.label + ')';
+    bar.className = 's' + report.score;
+    crack.textContent = t.crack + report.crackTime;
+    var problems = report.problems.slice().sort(function (a, b) {
+      return (a.severity === 'blocker' ? 0 : 1) - (b.severity === 'blocker' ? 0 : 1);
+    });
+    if (problems.length) {
+      whatTitle.hidden = false;
+      whatTitle.setAttribute('data-i18n', report.score === 4 ? 'stronger' : 'what');
+      whatTitle.textContent = report.score === 4 ? t.stronger : t.what;
+      for (var i = 0; i < problems.length; i++) {
+        var item = document.createElement('li');
+        if (problems[i].severity === 'warning') item.className = 'warning';
+        item.textContent = problems[i].text;
+        list.appendChild(item);
+      }
+    }
+  }
+
+  input.addEventListener('input', render);
+  me.addEventListener('input', render);
+  langBtn.addEventListener('click', function () { lang = lang === 'ar' ? 'en' : 'ar'; applyLanguage(); });
+  revealBtn.addEventListener('click', function () {
+    revealed = !revealed;
+    input.type = revealed ? 'text' : 'password';
+    revealBtn.textContent = revealed ? text[lang].hide : text[lang].show;
+    input.focus();
+  });
+  applyLanguage();
+})();
+</script>
+</body>
+</html>
